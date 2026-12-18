@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ценомер — сравнение цен на ключи и подарки игр</title>
+    <meta
+      name="description"
+      content="Сравниваем цены на игры в Plati.Market, GGSel, Steambuy, Kupikod и Steam. Только ключи, подарки и официальная покупка — без аккаунтов и аренды."
+    />
+    <meta name="theme-color" content="#090b10" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+    <div class="page-bg" aria-hidden="true">
+      <div class="page-bg__glow page-bg__glow--lime"></div>
+      <div class="page-bg__glow page-bg__glow--blue"></div>
+      <div class="page-bg__grid"></div>
+    </div>
+
+    <header class="site-header container">
+      <a class="brand" href="/" aria-label="Ценомер — на главную">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path
+              d="M17.2 4.5H26A1.5 1.5 0 0 1 27.5 6v8.8a2 2 0 0 1-.6 1.4L14.8 28.3a2 2 0 0 1-2.8 0L3.7 20a2 2 0 0 1 0-2.8L15.8 5.1a2 2 0 0 1 1.4-.6Z"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <circle cx="22.2" cy="9.8" r="1.9" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand__text">ценомер<span class="brand__dot">.</span></span>
+      </a>
+      <div class="header-note">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>5 магазинов · только ключи и подарки</span>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero container" id="hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__line" aria-hidden="true"></span>Сравнение цен на игры</p>
+          <h1 id="hero-title">Одна игра —<br /><span class="accent">пять магазинов.</span></h1>
+          <p class="hero__lead">
+            Ищем ключи и подарки в <strong>Plati.Market</strong>, <strong>GGSel</strong>, <strong>Steambuy</strong>,
+            <strong>Kupikod</strong> и <strong>Steam</strong>. Показываем самые дешёвые предложения сразу — без аккаунтов и
+            аренды.
+          </p>
+        </div>
+
+        <div class="hero__search">
+          <form class="search-form" id="search-form" role="search" novalidate>
+            <label class="sr-only" for="search-input">Название игры</label>
+            <span class="search-form__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" />
+                <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <input
+              class="search-form__input"
+              id="search-input"
+              name="q"
+              type="search"
+              placeholder="Например, Cyberpunk 2077"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="100"
+              enterkeyhint="search"
+              aria-describedby="search-hint"
+            />
+            <button class="search-form__clear" id="search-clear" type="button" aria-label="Очистить поле" hidden>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </button>
+            <button class="search-form__submit" id="search-submit" type="submit">
+              <span class="search-form__submit-label">Найти</span>
+              <svg class="search-form__submit-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </form>
+          <p class="search-hint" id="search-hint">Минимум 2 символа. Можно писать по-русски или по-английски.</p>
+
+          <div class="quick-searches">
+            <span class="quick-searches__label">Часто ищут:</span>
+            <div class="quick-searches__list">
+              <button type="button" class="quick-chip" data-query="Cyberpunk 2077">Cyberpunk 2077</button>
+              <button type="button" class="quick-chip" data-query="The Witcher 3">The Witcher 3</button>
+              <button type="button" class="quick-chip" data-query="It Takes Two">It Takes Two</button>
+              <button type="button" class="quick-chip" data-query="ELDEN RING">ELDEN RING</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="store-ribbon" aria-label="Магазины, цены которых мы сравниваем">
+          <div class="store-ribbon__title">Проверяем цены в</div>
+          <ul class="store-ribbon__list">
+            <li class="store-ribbon__item">
+              <span class="store-mark store-mark--plati" aria-hidden="true">PL</span>
+              <span>Plati.Market</span>
+            </li>
+            <li class="store-ribbon__item">
+              <span class="store-mark store-mark--ggsel" aria-hidden="true">GG</span>
+              <span>GGSel</span>
+            </li>
+            <li class="store-ribbon__item">
+              <span class="store-mark store-mark--steambuy" aria-hidden="true">SB</span>
+              <span>Steambuy</span>
+            </li>
+            <li class="store-ribbon__item">
+              <span class="store-mark store-mark--kupikod" aria-hidden="true">KK</span>
+              <span>Kupikod</span>
+            </li>
+            <li class="store-ribbon__item">
+              <span class="store-mark store-mark--steam" aria-hidden="true">ST</span>
+              <span>Steam</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="results container" id="results" aria-live="polite" aria-atomic="false" hidden></section>
+
+      <section class="how container" id="how" aria-labelledby="how-title">
+        <div class="section-heading">
+          <p class="eyebrow"><span class="eyebrow__line" aria-hidden="true"></span>Как это работает</p>
+          <h2 id="how-title">Только то, что можно купить себе</h2>
+          <p>Ценомер не продаёт игры. Он собирает предложения магазинов и показывает, где нужная игра стоит дешевле.</p>
+        </div>
+        <div class="how-grid">
+          <article class="how-card">
+            <span class="how-card__num">01</span>
+            <div class="how-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2" />
+                <path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </div>
+            <h3>Один запрос — пять магазинов</h3>
+            <p>Параллельно опрашиваем Plati.Market, GGSel, Steambuy, Kupikod и официальный Steam. Результат приходит за пару секунд.</p>
+          </article>
+          <article class="how-card">
+            <span class="how-card__num">02</span>
+            <div class="how-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.9 7.5 9.5 4.4-1.6 7.5-4.9 7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                <path d="m8.7 12 2.2 2.2 4.4-4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3>Без аккаунтов и аренды</h3>
+            <p>Отсеиваем продажу аккаунтов, офлайн-доступ, аренду, прокачку и пополнение. Остаются ключи, подарки Steam и покупка в Steam.</p>
+          </article>
+          <article class="how-card">
+            <span class="how-card__num">03</span>
+            <div class="how-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 17 9.5 11l4 3.5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M15 7h5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3>Сначала самые дешёвые</h3>
+            <p>Сортируем предложения по цене и показываем лучший вариант из каждого магазина. Цена округляется до рубля, покупка — на сайте магазина.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer container">
+      <div class="site-footer__top">
+        <a class="brand brand--footer" href="/" aria-label="Ценомер — на главную">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path
+                d="M17.2 4.5H26A1.5 1.5 0 0 1 27.5 6v8.8a2 2 0 0 1-.6 1.4L14.8 28.3a2 2 0 0 1-2.8 0L3.7 20a2 2 0 0 1 0-2.8L15.8 5.1a2 2 0 0 1 1.4-.6Z"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+              <circle cx="22.2" cy="9.8" r="1.9" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand__text">ценомер<span class="brand__dot">.</span></span>
+        </a>
+        <p class="site-footer__note">Сервис сравнения цен. Не является магазином и не продаёт игры.</p>
+      </div>
+      <div class="site-footer__bottom">
+        <p>Цены и наличие могут меняться. Итоговую цену и условия покупки проверяйте на сайте магазина.</p>
+        <p>Kupikod представлен официальной витриной подарков Steam — steam.kupikod.com.</p>
+      </div>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
