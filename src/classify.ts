@@ -1,4 +1,4 @@
-import type { Offer, OfferFormat, SourceId } from './types';
+import type { Offer, OfferFormat, SourceId } from './types.ts';
 
 export const STORE_NAMES: Record<SourceId, string> = {
   plati: 'Plati.Market',
@@ -357,7 +357,7 @@ const BASE_ONLY_NOISE = new Set(
       'the a an of and for with plus to in on at from tm',
       'steam стим gift гифт подарок подарка подарки подарков подарочный подарочная подарочное ключ ключа ключи ключей ключик ключом key keys code код',
       'pc пк xbox one series x s playstation ps4 ps5 psn switch nintendo ea app origin epic games rockstar social club battle net gog uplay ubisoft',
-      'global region free регион региона регионы регионов мир world worldwide ru russia рф россия снг cis kz kazakhstan ua ukraine украина by belarus беларусь рб tr turkey турция eu europe европа европы asia азия usa сша',
+      'global region free row регион региона регионы регионов мир world worldwide ru russia рф россия снг cis kz kazakhstan ua ukraine украина by belarus беларусь рб tr turkey турция eu europe европа европы asia азия usa сша',
       'все весь вся любые любой страны страна выбор выбора',
       'auto авто автовыдача автовыдачи автодоставка автодоставки доставка доставки выдача выдачи отправка отправки моментальная моментально мгновенная мгновенно мгновенный instant fast quickly быстро 24 7',
       'official официальный лицензия лицензии лицензионный цифровой цифровая электронный электронная активация активации версия версии',
@@ -368,6 +368,8 @@ const BASE_ONLY_NOISE = new Set(
       'русский язык русская озвучка language russian russian_language',
       'ру рб укр ук кз каз беларусь by',
       'best sale new новинка хиты популярный топ',
+      'мин минут минуты',
+      'com net org china китай кнр индия india япония japan корея korea',
       'гарантия гарантией проверенный продавец магазин отзывы рейтинг онлайн чат поддержка всегда выгодно скидка акция',
     ].join(' '),
   ).split(' '),
@@ -469,6 +471,14 @@ function hasSoftDlcKeyword(title: string, query: string): boolean {
   return false;
 }
 
+/** True when the title is a standalone spin-off that the user did not ask for. */
+export function isUnqueriedSpinoff(title: string, query: string): boolean {
+  const spinoff = SPINOFF_RE.exec(normalizeText(title));
+  if (!spinoff) return false;
+  const phrase = looseText(spinoff[0]);
+  return !containsPhrase(looseText(query), phrase);
+}
+
 /**
  * True when the listing is a DLC, add-on, expansion, currency pack or another
  * non-base product. Only standalone games and full game editions pass.
@@ -479,13 +489,9 @@ export function isExcludedDlcOrSpinOff(title: string, query: string): boolean {
 
   if (HARD_NON_GAME_DLC_RE.test(t)) return true;
 
-  let spinoffQueried = false;
-  const spinoff = SPINOFF_RE.exec(t);
-  if (spinoff) {
-    const phrase = looseText(spinoff[0]);
-    if (!containsPhrase(qLoose, phrase)) return true;
-    spinoffQueried = true;
-  }
+  const hasSpinoff = SPINOFF_RE.test(t);
+  if (hasSpinoff && isUnqueriedSpinoff(title, query)) return true;
+  const spinoffQueried = hasSpinoff;
 
   // Checked before full-edition markers: "Destiny 2: The Witch Queen Deluxe
   // Edition" is still an expansion, while "Destiny 2: Legendary Edition" passes
@@ -500,6 +506,42 @@ export function isExcludedDlcOrSpinOff(title: string, query: string): boolean {
   if (ETS2_TITLE_RE.test(t) && ETS2_DLC_RE.test(t)) return true;
   if (CITIES_TITLE_RE.test(t) && CITIES_DLC_RE.test(t)) return true;
   if (isSimsDlcTitle(t)) return true;
+  if (hasSoftDlcKeyword(t, qLoose)) return true;
+  return false;
+}
+
+/**
+ * True when the listing is an add-on: DLC, expansion, season pass or another
+ * extra for a game. Base games, full editions and non-game goods (currency
+ * packs, upgrades) return false.
+ */
+export function isDlcListing(title: string, query: string): boolean {
+  const t = normalizeText(title);
+  const qLoose = looseText(query);
+
+  if (HARD_NON_GAME_DLC_RE.test(t)) return false;
+  if (isUnqueriedSpinoff(title, query)) return false;
+
+  if (FULL_EDITION_RE.test(t)) return false;
+  // "Edition choice" listings are base game purchases that also offer DLC variants.
+  if (/(выбор\s+издани|издани\w*\s+на\s+выбор)/i.test(t)) return false;
+
+  if (DLC_WORD_RE.test(t)) return true;
+
+  const dlcName = DLC_NAME_RE.exec(t);
+  if (dlcName) {
+    const before = t.slice(0, dlcName.index);
+    const after = t.slice(dlcName.index + dlcName[0].length);
+    // "Game + DLC" and "Game & DLC" combos are game bundles, not a standalone add-on.
+    if (/(\+|&)\s*$/.test(before) || /^\s*(\+|&)/.test(after)) return false;
+    // "Standard | DLC" listings let the buyer pick the base game or the add-on.
+    if (/(standard|базов\w*|обычн\w*)\s*[|/]\s*$/.test(before)) return false;
+    return true;
+  }
+  if (ETS2_TITLE_RE.test(t) && ETS2_DLC_RE.test(t)) return true;
+  if (CITIES_TITLE_RE.test(t) && CITIES_DLC_RE.test(t)) return true;
+  if (isSimsDlcTitle(t)) return true;
+  if (hasExtraWordsForBaseOnlyTitle(t, query)) return true;
   if (hasSoftDlcKeyword(t, qLoose)) return true;
   return false;
 }

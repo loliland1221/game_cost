@@ -8,7 +8,8 @@
       name="description"
       content="Сравниваем цены на игры в Plati.Market, GGSel, Steambuy, Kupikod и Steam. Только ключи, подарки и официальная покупка — без аккаунтов и аренды."
     />
-    <meta name="theme-color" content="#090b10" />
+    <meta name="theme-color" content="#080b10" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -56,11 +57,22 @@
           <p class="hero__lead">
             Ищем ключи и подарки в <strong>Plati.Market</strong>, <strong>GGSel</strong>, <strong>Steambuy</strong>,
             <strong>Kupikod</strong> и <strong>Steam</strong>. Показываем самые дешёвые предложения сразу — без аккаунтов и
-            аренды.
+            аренды. Можно выбрать: искать только игру или только DLC.
           </p>
         </div>
 
         <div class="hero__search">
+          <div class="search-mode" role="radiogroup" aria-label="Что искать">
+            <label class="search-mode__option">
+              <input class="search-mode__input" type="radio" name="mode" value="game" checked />
+              <span class="search-mode__label">Игра</span>
+            </label>
+            <label class="search-mode__option">
+              <input class="search-mode__input" type="radio" name="mode" value="dlc" />
+              <span class="search-mode__label">DLC и дополнения</span>
+            </label>
+          </div>
+          <div class="search-box">
           <form class="search-form" id="search-form" role="search" novalidate>
             <label class="sr-only" for="search-input">Название игры</label>
             <span class="search-form__icon" aria-hidden="true">
@@ -81,6 +93,11 @@
               maxlength="100"
               enterkeyhint="search"
               aria-describedby="search-hint"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="search-suggestions"
+              aria-haspopup="listbox"
             />
             <button class="search-form__clear" id="search-clear" type="button" aria-label="Очистить поле" hidden>
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -94,7 +111,9 @@
               </svg>
             </button>
           </form>
-          <p class="search-hint" id="search-hint">Минимум 2 символа. Можно писать по-русски или по-английски.</p>
+          <ul class="search-suggestions" id="search-suggestions" role="listbox" aria-label="Подсказки по названию" hidden></ul>
+          </div>
+          <p class="search-hint" id="search-hint" role="status">Минимум 2 символа. Можно писать по-русски или по-английски.</p>
 
           <div class="quick-searches">
             <span class="quick-searches__label">Часто ищут:</span>

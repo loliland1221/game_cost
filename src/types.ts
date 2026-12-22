@@ -1,5 +1,8 @@
 export type SourceId = 'plati' | 'ggsel' | 'steambuy' | 'kupikod' | 'steam';
 
+/** What the user looks for: a base game or only DLC/add-ons. */
+export type SearchMode = 'game' | 'dlc';
+
 export type OfferFormat = 'key' | 'gift' | 'steam';
 
 export interface Offer {
@@ -41,6 +44,7 @@ export interface SearchStats {
 
 export interface SearchResponse {
   query: string;
+  mode: SearchMode;
   offers: Offer[];
   sources: SourceResult[];
   stats: SearchStats;

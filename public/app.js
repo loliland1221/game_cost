@@ -11,7 +11,14 @@
   const SOURCE_ORDER = ['plati', 'ggsel', 'steambuy', 'kupikod', 'steam'];
   const QUICK_QUERIES = ['Cyberpunk 2077', 'The Witcher 3', 'It Takes Two', 'ELDEN RING'];
   const VISIBLE_OFFERS = 8;
-  const DEFAULT_HINT = 'Минимум 2 символа. Можно писать по-русски или по-английски.';
+  const HINTS = {
+    game: 'Минимум 2 символа. Можно писать по-русски или по-английски.',
+    dlc: 'Ищем только DLC и дополнения. Минимум 2 символа.',
+  };
+  const PLACEHOLDERS = {
+    game: 'Например, Cyberpunk 2077',
+    dlc: 'Например, Cyberpunk 2077 Phantom Liberty',
+  };
 
   const ICON_ARROW =
     '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -21,6 +28,8 @@
     '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.9"/><path d="m15.5 15.5 4.5 4.5M8 10.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
   const ICON_ALERT =
     '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 21 19.5H3L12 3.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.1" fill="currentColor"/></svg>';
+  const ICON_SUGGEST =
+    '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/><path d="m13.2 13.2 3.6 3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   const priceFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
   const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -33,13 +42,20 @@
     submitLabel: document.querySelector('.search-form__submit-label'),
     hint: document.getElementById('search-hint'),
     results: document.getElementById('results'),
+    suggestions: document.getElementById('search-suggestions'),
+    modeInputs: Array.from(document.querySelectorAll('input[name="mode"]')),
   };
 
   const state = {
     controller: null,
     data: null,
     query: '',
+    mode: 'game',
     loading: false,
+    suggestions: [],
+    suggestIndex: -1,
+    suggestController: null,
+    suggestTimer: null,
   };
 
   // ---------------------------------------------------------------------------
@@ -118,6 +134,34 @@
     return els.input.value.replace(/\s+/g, ' ').trim();
   }
 
+  function normalizeMode(value) {
+    return value === 'dlc' ? 'dlc' : 'game';
+  }
+
+  function selectedMode() {
+    const checked = els.modeInputs.find((input) => input.checked);
+    return normalizeMode(checked ? checked.value : state.mode);
+  }
+
+  function setMode(value) {
+    state.mode = normalizeMode(value);
+    els.modeInputs.forEach((input) => {
+      input.checked = input.value === state.mode;
+    });
+    els.input.placeholder = PLACEHOLDERS[state.mode];
+    if (!els.hint.classList.contains('is-error')) els.hint.textContent = HINTS[state.mode];
+  }
+
+  function inputErrorText() {
+    return state.mode === 'dlc'
+      ? 'Введите название игры или DLC — минимум 2 символа.'
+      : 'Введите название игры — минимум 2 символа.';
+  }
+
+  function resultsEyebrow(mode) {
+    return normalizeMode(mode) === 'dlc' ? 'Результаты поиска · только DLC' : 'Результаты поиска';
+  }
+
   function storeMeta(source) {
     return STORES[source] || { mark: '??', label: 'Магазин', sub: 'магазин' };
   }
@@ -189,7 +233,7 @@
 
     return `<div class="results-head">
       <div class="results-head__main">
-        <p class="eyebrow">Результаты поиска</p>
+        <p class="eyebrow">${resultsEyebrow(data.mode)}</p>
         <h2>«${esc(data.query)}»</h2>
         <p class="results-sub">${summary}</p>
       </div>
@@ -372,11 +416,18 @@
 
     if (data.offers.length === 0) {
       const failed = failedNoteHtml(data);
+      const isDlc = data.mode === 'dlc';
+      const emptyTitle = isDlc
+        ? `По запросу «${esc(data.query)}» не нашли DLC`
+        : `По запросу «${esc(data.query)}» ничего не нашли`;
+      const emptyText = isDlc
+        ? 'Среди проверенных магазинов нет подходящих DLC и дополнений. Проверьте название игры или DLC и попробуйте другой запрос.'
+        : 'Среди проверенных магазинов нет подходящих ключей или подарков. Проверьте название игры или попробуйте другой вариант запроса.';
       html += `${failed}
       <div class="state-card">
         <div class="state-card__icon">${ICON_SEARCH_EMPTY}</div>
-        <h2>По запросу «${esc(data.query)}» ничего не нашли</h2>
-        <p>Среди проверенных магазинов нет подходящих ключей или подарков. Проверьте название игры или попробуйте другой вариант запроса.</p>
+        <h2>${emptyTitle}</h2>
+        <p>${emptyText}</p>
         <div class="state-card__chips">${quickChipsHtml()}</div>
       </div>`;
     } else {
@@ -392,7 +443,8 @@
     els.results.setAttribute('aria-busy', 'false');
   }
 
-  function renderLoading(query) {
+  function renderLoading(query, mode) {
+    const isDlc = normalizeMode(mode) === 'dlc';
     const cards = Array.from(
       { length: 5 },
       () =>
@@ -401,7 +453,7 @@
 
     els.results.innerHTML = `<div class="results-head">
         <div class="results-head__main">
-          <p class="eyebrow">Результаты поиска</p>
+          <p class="eyebrow">${resultsEyebrow(mode)}</p>
           <h2>«${esc(query)}»</h2>
           <p class="results-sub">Проверяем пять магазинов…</p>
         </div>
@@ -410,7 +462,7 @@
         <span class="spinner" aria-hidden="true"></span>
         <div class="loading-banner__text">
           <strong>Ищем «${esc(query)}» в 5 магазинах</strong>
-          <span>Смотрим ключи и подарки, отсеиваем аккаунты, аренду и офлайн-доступ.</span>
+          <span>${isDlc ? 'Смотрим только DLC и дополнения, отсеиваем аккаунты и аренду.' : 'Смотрим ключи и подарки, отсеиваем аккаунты, аренду и офлайн-доступ.'}</span>
         </div>
       </div>
       <div class="skeleton-showcase" aria-hidden="true">
@@ -439,7 +491,7 @@
   function renderError(message, query) {
     els.results.innerHTML = `<div class="results-head">
         <div class="results-head__main">
-          <p class="eyebrow">Результаты поиска</p>
+          <p class="eyebrow">${resultsEyebrow(state.mode)}</p>
           <h2>«${esc(query)}»</h2>
         </div>
       </div>
@@ -456,6 +508,126 @@
   // ---------------------------------------------------------------------------
   // State and requests
   // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
+  // Title suggestions
+  // ---------------------------------------------------------------------------
+
+  const SUGGEST_DELAY_MS = 160;
+
+  function highlightSuggestion(title, query) {
+    const lowerTitle = title.toLowerCase();
+    const lowerQuery = query.toLowerCase();
+    const index = lowerQuery ? lowerTitle.indexOf(lowerQuery) : -1;
+    if (index < 0) return esc(title);
+    return `${esc(title.slice(0, index))}<mark>${esc(title.slice(index, index + lowerQuery.length))}</mark>${esc(title.slice(index + lowerQuery.length))}`;
+  }
+
+  function cancelSuggestRequest() {
+    if (state.suggestController) {
+      state.suggestController.abort();
+      state.suggestController = null;
+    }
+    if (state.suggestTimer) {
+      clearTimeout(state.suggestTimer);
+      state.suggestTimer = null;
+    }
+  }
+
+  function hideSuggestions() {
+    state.suggestions = [];
+    state.suggestIndex = -1;
+    els.suggestions.hidden = true;
+    els.suggestions.innerHTML = '';
+    els.input.setAttribute('aria-expanded', 'false');
+    els.input.removeAttribute('aria-activedescendant');
+  }
+
+  function renderSuggestions(items, query) {
+    if (items.length === 0) {
+      hideSuggestions();
+      return;
+    }
+    state.suggestions = items;
+    state.suggestIndex = -1;
+    els.suggestions.innerHTML = items
+      .map(
+        (title, index) => `<li class="search-suggestion" id="search-suggestion-${index}" role="option" aria-selected="false" data-suggestion="${esc(title)}"><span class="search-suggestion__icon" aria-hidden="true">${ICON_SUGGEST}</span><span class="search-suggestion__text">${highlightSuggestion(title, query)}</span></li>`,
+      )
+      .join('');
+    els.suggestions.hidden = false;
+    els.suggestions.scrollTop = 0;
+    els.input.setAttribute('aria-expanded', 'true');
+  }
+
+  function updateSuggestionActive() {
+    const items = els.suggestions.querySelectorAll('.search-suggestion');
+    items.forEach((item, index) => {
+      const active = index === state.suggestIndex;
+      item.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) {
+        els.input.setAttribute('aria-activedescendant', item.id);
+        item.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    if (state.suggestIndex < 0) els.input.removeAttribute('aria-activedescendant');
+  }
+
+  async function fetchSuggestions(query) {
+    if (state.suggestController) {
+      state.suggestController.abort();
+      state.suggestController = null;
+    }
+    const controller = new AbortController();
+    state.suggestController = controller;
+    const mode = state.mode;
+    try {
+      const response = await fetch(`/api/suggest?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (state.suggestController !== controller) return;
+      if (!response.ok) {
+        state.suggestController = null;
+        hideSuggestions();
+        return;
+      }
+      const data = await response.json();
+      if (state.suggestController !== controller || normalizeInput() !== query || state.mode !== mode) return;
+      state.suggestController = null;
+      const items = data && Array.isArray(data.items) ? data.items.filter((item) => typeof item === 'string') : [];
+      renderSuggestions(items, query);
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      if (state.suggestController === controller) {
+        state.suggestController = null;
+        hideSuggestions();
+      }
+    }
+  }
+
+  function scheduleSuggestions() {
+    cancelSuggestRequest();
+    const query = normalizeInput();
+    if (query.length < 2) {
+      hideSuggestions();
+      return;
+    }
+    state.suggestTimer = setTimeout(() => {
+      state.suggestTimer = null;
+      fetchSuggestions(query);
+    }, SUGGEST_DELAY_MS);
+  }
+
+  function chooseSuggestion(title) {
+    if (!title) return;
+    cancelSuggestRequest();
+    hideSuggestions();
+    els.input.value = title;
+    toggleClear();
+    hideInputError();
+    runSearch(title, { pushUrl: true });
+  }
 
   function setSubmitLoading(loading) {
     els.submit.disabled = loading;
@@ -477,16 +649,19 @@
   function hideInputError() {
     els.form.classList.remove('is-invalid');
     els.hint.classList.remove('is-error');
-    els.hint.textContent = DEFAULT_HINT;
+    els.hint.textContent = HINTS[state.mode];
     els.input.removeAttribute('aria-invalid');
   }
 
-  function updateUrl(query, push) {
+  function updateUrl(query, push, mode) {
     const url = new URL(window.location.href);
     if (query) url.searchParams.set('q', query);
     else url.searchParams.delete('q');
-    if (push) window.history.pushState({ q: query }, '', url);
-    else window.history.replaceState({ q: query }, '', url);
+    if (query && normalizeMode(mode) === 'dlc') url.searchParams.set('mode', 'dlc');
+    else url.searchParams.delete('mode');
+    const historyState = { q: query, mode: normalizeMode(mode) };
+    if (push) window.history.pushState(historyState, '', url);
+    else window.history.replaceState(historyState, '', url);
   }
 
   function abortPending() {
@@ -499,6 +674,8 @@
   }
 
   function goHome(push) {
+    cancelSuggestRequest();
+    hideSuggestions();
     abortPending();
     state.data = null;
     state.query = '';
@@ -512,21 +689,24 @@
   async function runSearch(rawQuery, options = {}) {
     const query = rawQuery.replace(/\s+/g, ' ').trim();
     if (query.length < 2) return;
+    const mode = options.mode ? normalizeMode(options.mode) : selectedMode();
+    if (options.mode) setMode(mode);
 
     abortPending();
     const controller = new AbortController();
     state.controller = controller;
     state.loading = true;
     state.query = query;
+    state.mode = mode;
 
-    if (options.pushUrl) updateUrl(query, true);
+    if (options.pushUrl) updateUrl(query, true, mode);
 
     document.body.classList.add('has-results');
-    renderLoading(query);
+    renderLoading(query, mode);
     setSubmitLoading(true);
 
     try {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&mode=${encodeURIComponent(mode)}`, {
         signal: controller.signal,
         headers: { Accept: 'application/json' },
       });
@@ -574,9 +754,11 @@
 
   els.form.addEventListener('submit', (event) => {
     event.preventDefault();
+    cancelSuggestRequest();
+    hideSuggestions();
     const query = normalizeInput();
     if (query.length < 2) {
-      showInputError('Введите название игры — минимум 2 символа.');
+      showInputError(inputErrorText());
       return;
     }
     hideInputError();
@@ -584,12 +766,36 @@
     runSearch(query, { pushUrl: true });
   });
 
+  els.modeInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      cancelSuggestRequest();
+      hideSuggestions();
+      setMode(input.value);
+      const typed = normalizeInput();
+      const query = typed.length >= 2 ? typed : state.query;
+      if (query.length >= 2) {
+        if (typed.length < 2) els.input.value = query;
+        toggleClear();
+        hideInputError();
+        runSearch(query, { pushUrl: true, mode: state.mode });
+      }
+    });
+  });
+
   els.input.addEventListener('input', () => {
     toggleClear();
     if (els.form.classList.contains('is-invalid') && normalizeInput().length >= 2) hideInputError();
+    scheduleSuggestions();
+  });
+
+  els.input.addEventListener('focus', () => {
+    if (els.suggestions.hidden && normalizeInput().length >= 2) scheduleSuggestions();
   });
 
   els.clear.addEventListener('click', () => {
+    cancelSuggestRequest();
+    hideSuggestions();
     els.input.value = '';
     toggleClear();
     hideInputError();
@@ -598,17 +804,55 @@
   });
 
   els.input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && els.input.value.length > 0) {
+    const open = !els.suggestions.hidden && state.suggestions.length > 0;
+    if (open && event.key === 'ArrowDown') {
       event.preventDefault();
-      els.input.value = '';
-      toggleClear();
-      hideInputError();
+      state.suggestIndex = (state.suggestIndex + 1) % state.suggestions.length;
+      updateSuggestionActive();
+      return;
+    }
+    if (open && event.key === 'ArrowUp') {
+      event.preventDefault();
+      state.suggestIndex = state.suggestIndex <= 0 ? state.suggestions.length - 1 : state.suggestIndex - 1;
+      updateSuggestionActive();
+      return;
+    }
+    if (open && event.key === 'Enter' && state.suggestIndex >= 0) {
+      event.preventDefault();
+      chooseSuggestion(state.suggestions[state.suggestIndex]);
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (open) {
+        event.preventDefault();
+        cancelSuggestRequest();
+        hideSuggestions();
+        return;
+      }
+      if (els.input.value.length > 0) {
+        event.preventDefault();
+        els.input.value = '';
+        toggleClear();
+        hideInputError();
+        hideSuggestions();
+      }
     }
   });
 
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const suggestionEl = target.closest('[data-suggestion]');
+    if (suggestionEl) {
+      chooseSuggestion(suggestionEl.getAttribute('data-suggestion') || '');
+      return;
+    }
+
+    if (!target.closest('.search-box')) {
+      cancelSuggestRequest();
+      hideSuggestions();
+    }
 
     const brand = target.closest('.brand');
     if (brand) {
@@ -648,13 +892,17 @@
   });
 
   window.addEventListener('popstate', () => {
+    cancelSuggestRequest();
+    hideSuggestions();
     const params = new URLSearchParams(window.location.search);
     const query = (params.get('q') || '').replace(/\s+/g, ' ').trim();
+    const mode = normalizeMode(params.get('mode'));
+    setMode(mode);
     if (query.length >= 2) {
       els.input.value = query;
       toggleClear();
       hideInputError();
-      if (query !== state.query || !state.data) runSearch(query, { pushUrl: false });
+      if (query !== state.query || mode !== state.mode || !state.data) runSearch(query, { pushUrl: false, mode });
     } else {
       els.input.value = '';
       toggleClear();
@@ -671,10 +919,11 @@
     toggleClear();
     const params = new URLSearchParams(window.location.search);
     const initialQuery = (params.get('q') || '').replace(/\s+/g, ' ').trim();
+    setMode(normalizeMode(params.get('mode')));
     if (initialQuery.length >= 2) {
       els.input.value = initialQuery;
       toggleClear();
-      runSearch(initialQuery, { pushUrl: false });
+      runSearch(initialQuery, { pushUrl: false, mode: state.mode });
     }
   })();
 })();
